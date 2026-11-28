@@ -75,6 +75,9 @@ describe('каталог маршрутов', () => {
     ['lenMax=10', { lenMax: 10 }],
     ['days=one', { days: 'one' }],
     ['days=multi', { days: 'multi' }],
+    ['dur=short', { dur: 'short' }],
+    ['level=0', { level: 0 }],
+    ['level=2', { level: 2 }],
     ['district=' + district, { district }],
     ['region=' + region, { region }],
     ['month=1', { month: 1 }],
@@ -100,6 +103,12 @@ describe('каталог маршрутов', () => {
     const r = await app.client().get('/api/routes?diff=0,9,abc&need=X&month=99&district=zzz&lenMax=-5&sort=drop%20table');
     assert.equal(r.status, 200);
     assert.ok(r.data.total > 0);
+  });
+  test('некорректные dur и level игнорируются', async () => {
+    const base = await app.client().get('/api/routes');
+    const r = await app.client().get('/api/routes?dur=unknown&level=3');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data, base.data);
   });
   test('сортировка по длине', async () => {
     const r = await app.client().get('/api/routes?sort=len-asc');
@@ -379,6 +388,19 @@ describe('администрирование', () => {
     assert.ok(!page.data.reviews.some((x) => x.id === v.id));
     const audit = (await admin.get('/api/admin/audit')).data.items;
     assert.ok(audit.some((a) => a.action === 'moderate' && a.entity === 'review' && a.entity_id === String(v.id)));
+  });
+  test('повторная отправка скрытого отзыва не возвращает его в публичный список', async () => {
+    const slug = 'korolevsky-bor';
+    const review = { rating: 4, accessMatch: 'yes', text: 'Повторная отправка после проверки модератором.' };
+    assert.equal((await user.post('/api/routes/' + slug + '/reviews', review)).status, 201);
+    const page = await app.client().get('/api/routes/' + slug);
+    const v = page.data.reviews.find((x) => x.author === 'Демо-пользователь');
+    assert.ok(v, 'новый отзыв опубликован');
+    assert.equal((await admin.patch('/api/admin/reviews/' + v.id, { status: 'hidden' })).status, 200);
+    assert.equal((await user.post('/api/routes/' + slug + '/reviews', Object.assign({}, review, { rating: 5 }))).status, 201);
+    assert.equal(app.db.get('SELECT status FROM reviews WHERE id = ?', v.id).status, 'hidden');
+    const after = await app.client().get('/api/routes/' + slug);
+    assert.ok(!after.data.reviews.some((x) => x.id === v.id), 'скрытый отзыв остался скрытым');
   });
   test('снятие маршрута с публикации скрывает его из каталога', async () => {
     assert.equal((await admin.patch('/api/admin/routes/iremel', { status: 'hidden' })).status, 200);

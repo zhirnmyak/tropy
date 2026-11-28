@@ -35,8 +35,14 @@
   }
   function persistChecks() {
     if (!G.listId) { App.store.set(storageKey(), G.items.filter(function (i) { return i.checked; }).map(function (i) { return i.id; })); return; }
+    var listId = G.listId, body = payload();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { App.api.put('gear-lists/' + G.listId, payload()).catch(function (e) { App.toast(e.message, 'bad'); }); }, 700);
+    saveTimer = setTimeout(function () {
+      saveTimer = null;
+      App.api.put('gear-lists/' + listId, body).catch(function (e) {
+        if (G.listId === listId && App.parseHash().path === '/gear') App.toast(e.message, 'bad');
+      });
+    }, 700);
   }
   function weightOf(it) { var c = catalogItem(it.id); return c && c.group ? Math.round(it.weight / Math.max(1, G.params.groupSize || 1)) : it.weight; }
   function kg(g) { return L.num(Math.round(g / 100) / 10) + '\u00a0кг'; }

@@ -39,7 +39,7 @@
           <h2 id="levels-t" class="section-title">Три уровня ограничений</h2>
           <ul class="level-grid">${[0, 1, 2].map(function (l) {
             var n = S.routes.filter(function (r) { return L.restrictionLevel(r, S.kb) === l; }).length;
-            return h`<li class="level-card level-${l}">${ui.restrictionBadge(l)}<p>${levelText[l]}</p><a href="#/routes${l === 2 ? '' : '?noPermit=1'}">${App.count(n, ['маршрут', 'маршрута', 'маршрутов'])}</a></li>`;
+            return h`<li class="level-card level-${l}">${ui.restrictionBadge(l)}<p>${levelText[l]}</p><a href="#/routes?level=${l}">${App.count(n, ['маршрут', 'маршрута', 'маршрутов'])}</a></li>`;
           })}</ul>
         </section>
 

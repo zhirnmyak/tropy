@@ -65,6 +65,24 @@ describe('фильтры и подбор', () => {
     assert.ok(a.length > 0);
     assert.deepEqual(a, b);
   });
+  test('точный фильтр длительности; пустое и неизвестное значение не фильтруют', () => {
+    for (const dur of ['short', 'half', 'day', 'multi', 'long']) {
+      const list = L.filterRoutes(routes, { dur }, kb);
+      assert.ok(list.length > 0, dur);
+      assert.ok(list.every((r) => L.durationClass(r) === dur), dur);
+    }
+    const all = L.filterRoutes(routes, {}, kb);
+    for (const dur of ['', null, 'unknown']) assert.deepEqual(L.filterRoutes(routes, { dur }, kb), all, String(dur));
+  });
+  test('точный фильтр уровня ограничений, включая ноль; некорректные значения не фильтруют', () => {
+    for (const level of [0, 1, 2]) {
+      const list = L.filterRoutes(routes, { level }, kb);
+      assert.ok(list.length > 0, String(level));
+      assert.ok(list.every((r) => L.restrictionLevel(r, kb) === level), String(level));
+    }
+    const all = L.filterRoutes(routes, {}, kb);
+    for (const level of [null, '', 'unknown', -1, 3]) assert.deepEqual(L.filterRoutes(routes, { level }, kb), all, String(level));
+  });
   test('подбор: неподходящие по доступности маршруты исключаются, причины объясняются', () => {
     const res = L.scoreRoutes(routes, { needs: ['K'], duration: 'short', month: 7 }, kb);
     assert.ok(res.length > 0);

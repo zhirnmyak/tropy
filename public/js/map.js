@@ -37,7 +37,8 @@
     opts = opts || {};
     var Lf = await load();
     var pref = App.store.get('tropy.mapLayer', 'osm');
-    var map = Lf.map(el, { zoomControl: true, scrollWheelZoom: false, keyboard: true, attributionControl: true, zoomSnap: 0.5 });
+    var map = Lf.map(el, { zoomControl: true, scrollWheelZoom: false, keyboard: true, attributionControl: true, zoomSnap: 0.5, worldCopyJump: !!opts.worldCopyJump, maxBoundsViscosity: opts.constrainToRoutes ? 1 : 0 });
+    var destroyed = false;
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     var layers = {};
     var errors = 0, loaded = 0;
@@ -108,6 +109,7 @@
           markers[r.slug] = m;
         });
         if (routes.length && !(o && o.keepView)) map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 9 });
+        if (o && o.constrainToRoutes) map.setMaxBounds(routes.length ? group.getBounds().pad(.25) : null);
         declutter();
       },
       focusRoute: function (slug) {
@@ -139,8 +141,8 @@
         if (ctl._me) group.removeLayer(ctl._me);
         ctl._me = Lf.circleMarker(pos, { radius: 9, color: '#FFFFFF', weight: 3, fillColor: '#1B5FA8', fillOpacity: 1 }).bindTooltip('Вы здесь').addTo(group);
       },
-      fit: function () { if (group.getLayers().length) map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 14 }); },
-      destroy: function () { try { map.remove(); } catch (e) { /* уже удалена */ } }
+      fit: function (maxZoom) { if (group.getLayers().length) map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: maxZoom || 14 }); },
+      destroy: function () { destroyed = true; try { map.remove(); } catch (e) { /* уже удалена */ } }
     };
     /**
      * На мелком масштабе близкие метки накладываются друг на друга, и в них трудно попасть пальцем или мышью.
@@ -179,7 +181,7 @@
     map.on('zoomend', declutter);
 
     function ev_inPopup() { var a = document.activeElement; return !a || a === document.body || !!(a.closest && a.closest('.leaflet-popup')); }
-    setTimeout(function () { map.invalidateSize(); }, 200);
+    setTimeout(function () { if (!destroyed && document.contains(el)) map.invalidateSize(); }, 200);
     return ctl;
   }
 

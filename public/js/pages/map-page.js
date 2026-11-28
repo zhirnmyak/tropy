@@ -46,6 +46,7 @@
             <button type="button" class="btn btn-secondary" data-action="geo" aria-describedby="geo-label geo-hint">${App.icon('target')}Определить моё местоположение</button>
             <p class="hint" id="geo-hint">Координаты используются только в вашем браузере и никуда не отправляются.</p></div>
         </form>
+        <p class="row"><button type="button" class="btn btn-secondary btn-small" data-action="map-fit">${App.icon('target')}Показать все маршруты на карте</button></p>
         <div class="map-layout">
           <div class="map-wrap">
             <div class="map-layers" role="group" aria-label="Подложка карты"></div>
@@ -64,9 +65,10 @@
   async function mount(main, items) {
     var el = main.querySelector('#all-map');
     try {
-      ctl = await App.map.create(el, { label: 'Карта маршрутов России', describedBy: 'all-map-desc' });
-      if (!document.contains(el)) { ctl.destroy(); return; }
-      ctl.setRoutes(items);
+      var created = await App.map.create(el, { label: 'Карта маршрутов России', describedBy: 'all-map-desc', worldCopyJump: true, constrainToRoutes: true });
+      if (!document.contains(el)) { created.destroy(); return; }
+      ctl = created;
+      ctl.setRoutes(items, { constrainToRoutes: true });
       if (pos) ctl.setMe(pos);
       App.onLeave(function () { if (ctl) ctl.destroy(); ctl = null; });
     } catch (e) {
@@ -74,18 +76,24 @@
     }
   }
   function refresh() {
-    var form = document.getElementById('map-filters');
+    var form = document.getElementById('map-filters'), list = document.getElementById('map-list');
+    if (!form || !list) return;
     var d = App.forms.read(form);
     var f = { needs: d.need || [], diff: (d.diff || []).map(Number), district: d.district || '' };
     App.setQuery({ need: f.needs, diff: f.diff, district: f.district });
     var items = compute(f);
-    document.getElementById('map-list').innerHTML = String(listHtml(items));
+    list.innerHTML = String(listHtml(items));
     document.getElementById('map-count').textContent = items.length;
-    if (ctl) { ctl.setRoutes(items); if (pos) ctl.setMe(pos); }
+    if (ctl) { ctl.setRoutes(items, { constrainToRoutes: true }); if (pos) ctl.setMe(pos); }
     App.announce('На карте ' + App.count(items.length, ['маршрут', 'маршрута', 'маршрутов']));
   }
   App.change('map-filters', refresh);
   App.actions({
+    'map-fit': function () {
+      if (!ctl) return App.toast('Карта недоступна — информация есть в списке', 'warn');
+      ctl.fit(9);
+      App.announce('На карте показаны все найденные маршруты');
+    },
     'map-show': function (el) {
       if (!ctl) return App.toast('Карта недоступна — информация есть в списке', 'warn');
       ctl.focusRoute(el.getAttribute('data-slug'));
@@ -94,11 +102,13 @@
       if (!navigator.geolocation) return App.toast('Браузер не поддерживает определение местоположения', 'warn');
       btn.setAttribute('aria-busy', 'true');
       navigator.geolocation.getCurrentPosition(function (p) {
+        if (!document.contains(btn)) return;
         btn.removeAttribute('aria-busy');
         pos = [p.coords.latitude, p.coords.longitude];
         refresh();
         App.toast('Список отсортирован по расстоянию от вас', 'ok');
       }, function (err) {
+        if (!document.contains(btn)) return;
         btn.removeAttribute('aria-busy');
         App.toast(err.code === 1 ? 'Доступ к местоположению запрещён в настройках браузера' : 'Не удалось определить местоположение', 'warn');
       }, { timeout: 10000, maximumAge: 600000 });

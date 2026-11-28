@@ -230,7 +230,7 @@
       <tbody>${res.items.map(function (u) {
         var self = u.id === S.user.id;
         return h`<tr><th scope="row">${u.name}${self ? h` <span class="badge badge-info">вы</span>` : ''}</th><td>${u.email}</td>
-          <td>${self ? 'Администратор' : h`<label class="sr-only" for="role-${u.id}">Роль: ${u.name}</label><select class="select select-small" id="role-${u.id}" data-change="adm-role" data-id="${u.id}">
+          <td>${self ? 'Администратор' : h`<label class="sr-only" for="role-${u.id}">Роль: ${u.name}</label><select class="select select-small" id="role-${u.id}" data-change="adm-role" data-id="${u.id}" data-current="${u.role}">
             <option value="user"${App.on(u.role === 'user', 'selected')}>Пользователь</option><option value="admin"${App.on(u.role === 'admin', 'selected')}>Администратор</option></select>`}</td>
           <td>${u.needs.length ? u.needs.map(function (c) { return D.ACCESS_BY_CODE[c] ? D.ACCESS_BY_CODE[c].letter : c; }).join(', ') : '—'}</td><td>${u.reviews}</td><td>${dt(u.createdAt)}</td><td>${dt(u.lastLoginAt)}</td></tr>`;
       })}</tbody></table>`);
@@ -311,8 +311,15 @@
     })
   });
   App.change('adm-role', async function (el) {
-    try { await App.api.patch('admin/users/' + el.getAttribute('data-id'), { role: el.value }); App.toast('Роль изменена', 'ok'); }
-    catch (e) { App.toast(e.message, 'bad'); }
+    var previous = el.getAttribute('data-current');
+    try {
+      await App.api.patch('admin/users/' + el.getAttribute('data-id'), { role: el.value });
+      el.setAttribute('data-current', el.value);
+      App.toast('Роль изменена', 'ok');
+    } catch (e) {
+      el.value = previous;
+      App.toast(e.message, 'bad');
+    }
   });
   App.form('adm-report', async function (form, d) {
     await App.api.patch('admin/reports/' + form.getAttribute('data-id'), { status: d.status, resolution: d.resolution });

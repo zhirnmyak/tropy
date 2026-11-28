@@ -19,37 +19,47 @@
 
   function answersFrom(q) {
     var list = function (k) { return (q.get(k) || '').split(',').filter(Boolean); };
-    return {
-      needs: list('need').filter(function (c) { return D.ACCESS_BY_CODE[c]; }), companion: q.get('companion') === '1', kids: q.get('kids') === '1',
+    var a = {
+      needs: list('need').filter(function (c) { return D.ACCESS_BY_CODE[c]; }), none: q.get('none') === '1', companion: q.get('companion') === '1', kids: q.get('kids') === '1',
       fitness: Number(q.get('fit')) || 0, duration: q.get('dur') || '', month: Number(q.get('month')) || 0, district: q.get('district') || '',
       land: list('land').filter(function (x) { return D.LANDSCAPES[x]; }), noCar: q.get('noCar') === '1', noPermit: q.get('noPermit') === '1'
     };
+    if (a.none) a.needs = []; else if (a.needs.length) a.none = false;
+    return a;
   }
   function toQuery(a, step) {
-    return { need: a.needs, companion: a.companion, kids: a.kids, fit: a.fitness, dur: a.duration, month: a.month, district: a.district, land: a.land, noCar: a.noCar, noPermit: a.noPermit, step: step };
+    return { need: a.needs, none: a.none, companion: a.companion, kids: a.kids, fit: a.fitness, dur: a.duration, month: a.month, district: a.district, land: a.land, noCar: a.noCar, noPermit: a.noPermit, step: step };
   }
   function fromForm(d) {
-    return { needs: d.need || [], companion: !!d.companion, kids: !!d.kids, fitness: Number(d.fit) || 0, duration: d.dur || '', month: Number(d.month) || 0, district: d.district || '', land: d.land || [], noCar: !!d.noCar, noPermit: !!d.noPermit };
+    var a = { needs: d.none ? [] : (d.need || []), none: !!d.none, companion: !!d.companion, kids: !!d.kids, fitness: Number(d.fit) || 0, duration: d.dur || '', month: Number(d.month) || 0, district: d.district || '', land: d.land || [], noCar: !!d.noCar, noPermit: !!d.noPermit };
+    if (a.needs.length) a.none = false;
+    return a;
   }
 
   App.route('/pick', function (ctx) {
     var a = answersFrom(ctx.query);
     var step = ctx.query.get('step') === 'results' ? 'results' : Math.min(4, Math.max(1, Number(ctx.query.get('step')) || 1));
     if (!a.month) a.month = new Date().getMonth() + 1;
-    if (!ctx.query.get('need') && step === 1 && S.user && S.user.needs) a.needs = S.user.needs.slice();
+    if (!ctx.query.get('need') && !ctx.query.get('none') && step === 1 && S.user && S.user.needs) a.needs = S.user.needs.slice();
     return {
       title: 'Подбор маршрута',
       after: function () { show(step, a, true); },
       html: h`<div class="container page page-narrow">
         ${ui.pageHead({ crumbs: [['Подбор маршрута']], title: 'Подбор маршрута', lead: 'Ответьте на четыре вопроса — покажем подходящие маршруты и объясним, почему они вам подходят и на что обратить внимание.' })}
         <ol class="steps" aria-label="Шаги подбора">${STEPS.map(function (s, i) { return h`<li data-step="${i + 1}"><span class="steps-n" aria-hidden="true">${i + 1}</span><span>${s}</span></li>`; })}<li data-step="results"><span class="steps-n" aria-hidden="true">${App.icon('check')}</span><span>Результат</span></li></ol>
-        <form id="pick-form" class="form wizard" data-form="pick" novalidate>
+        <form id="pick-form" class="form wizard" data-form="pick" data-change="pick-needs" novalidate>
           <fieldset class="step" data-step="1" hidden>
             <legend><h2 class="step-title" tabindex="-1">Шаг 1 из 4. Кто идёт и что важно учесть?</h2></legend>
-            <p class="hint">Отметьте всё, что относится к вам или к кому-то в группе. Можно ничего не отмечать.</p>
+            <p class="hint">Отметьте всё, что относится к вам или к кому-то в группе. Можно ничего не отмечать или выбрать «Нет никаких проблем».</p>
             ${ui.checks({ name: 'need', legend: 'Особенности участников', items: D.ACCESS_CATEGORIES.map(function (c) { return [c.code, c.name]; }), values: a.needs, icons: 'cat-', array: true, cls: 'checks-access checks-big legend-sr' })}
-            <label class="check"><input type="checkbox" name="companion" value="1"${App.on(a.companion, 'checked')}><span>С нами будет помощник или сопровождающий<small>Покажем и маршруты, доступные с помощником</small></span></label>
-            <label class="check"><input type="checkbox" name="kids" value="1"${App.on(a.kids, 'checked')}><span>Идём с детьми<small>Исключим сложные маршруты</small></span></label>
+            <div class="checks-big"><label class="check"><input type="checkbox" name="none" value="1"${App.on(a.none, 'checked')}><span>Нет никаких проблем<small>Не учитывать особенности доступности</small></span></label></div>
+            <fieldset class="fieldset">
+              <legend>Состав группы и помощь</legend>
+              <div class="form">
+                <label class="check"><input type="checkbox" name="companion" value="1"${App.on(a.companion, 'checked')}><span>С нами будет помощник или сопровождающий<small>Покажем и маршруты, доступные с помощником</small></span></label>
+                <label class="check"><input type="checkbox" name="kids" value="1"${App.on(a.kids, 'checked')}><span>Идём с детьми<small>Исключим сложные маршруты</small></span></label>
+              </div>
+            </fieldset>
           </fieldset>
           <fieldset class="step" data-step="2" hidden>
             <legend><h2 class="step-title" tabindex="-1">Шаг 2 из 4. Какая у вас подготовка?</h2></legend>
@@ -107,6 +117,7 @@
     var list = L.scoreRoutes(S.routes, a, S.kb);
     var top = list.slice(0, 6);
     var summary = [];
+    if (a.none) summary.push('нет особых потребностей');
     if (a.needs.length) summary.push(a.needs.map(function (c) { return D.ACCESS_BY_CODE[c].name.toLowerCase(); }).join(', '));
     if (a.fitness) summary.push('подготовка: ' + FITNESS[a.fitness - 1][1].toLowerCase());
     if (a.duration) summary.push(DURATION.find(function (d) { return d[0] === a.duration; })[1].toLowerCase());
@@ -131,14 +142,29 @@
   }
   function catalogQuery(a) {
     var p = new URLSearchParams();
+    p.set('pick', '1');
+    if (a.none) p.set('none', '1');
     if (a.needs.length) p.set('need', a.needs.join(','));
     if (a.companion) p.set('companion', '1');
-    if (a.fitness) p.set('diff', [1, 2, 3, 4, 5].filter(function (d) { return d <= a.fitness && (!a.kids || d <= 3); }).join(','));
+    if (a.kids) p.set('kids', '1');
+    if (a.fitness) p.set('fit', a.fitness);
+    if (a.duration) p.set('dur', a.duration);
     if (a.month) p.set('month', a.month);
     if (a.district) p.set('district', a.district);
+    if (a.land.length) p.set('land', a.land.join(','));
+    if (a.noCar) p.set('noCar', '1');
     if (a.noPermit) p.set('noPermit', '1');
     return p.toString().replace(/%2C/g, ',');
   }
+
+  App.change('pick-needs', function (form, e) {
+    var none = form.querySelector('input[name=none]');
+    if (e.target.name === 'none' && none.checked) {
+      App.$$('input[name=need]', form).forEach(function (input) { input.checked = false; });
+    } else if (e.target.name === 'need' && e.target.checked && none) {
+      none.checked = false;
+    }
+  });
 
   App.form('pick', function (form, d) {
     var a = fromForm(d);

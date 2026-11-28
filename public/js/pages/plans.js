@@ -113,12 +113,20 @@
   App.route('/plans/:id', async function (ctx) {
     var p = (await App.api.get('plans/' + ctx.params.id)).plan;
     var r = ui.routeBySlug(p.routeSlug);
-    return { title: p.title || p.routeTitle, html: planView(p, r) };
+    return { title: p.title || p.routeTitle, html: planView(p, r), after: function () { currentPlan = p; } };
   }, { auth: true });
 
   var currentPlan = null;
+  function isCurrentPlan(p) {
+    return !!p && !!currentPlan && String(currentPlan.id) === String(p.id) && App.parseHash().path.replace(/\/$/, '') === '/plans/' + p.id;
+  }
+  function renderPlan(p, focus) {
+    if (!isCurrentPlan(p)) return false;
+    document.getElementById('main').innerHTML = String(planView(p, ui.routeBySlug(p.routeSlug)));
+    if (focus) App.focus(focus);
+    return true;
+  }
   function planView(p, r) {
-    currentPlan = p;
     var t = today(), pr = progress(p);
     var groups = { overdue: [], soon: [], later: [], done: [] };
     p.tasks.forEach(function (task) { groups[L.taskState(task, t)].push(task); });
@@ -174,44 +182,56 @@
   async function savePlan(p, msg) {
     var body = { routeSlug: p.routeSlug, title: p.title, startDate: p.startDate, endDate: p.endDate, groupSize: p.groupSize, needs: p.needs, contactName: p.contactName, contactPhone: p.contactPhone, notes: p.notes, tasks: p.tasks };
     var res = await App.api.put('plans/' + p.id, body);
-    currentPlan = res.plan;
-    if (msg) App.announce(msg);
+    if (isCurrentPlan(p)) { currentPlan = res.plan; if (msg) App.announce(msg); }
     return res.plan;
   }
   App.change('task', async function (el) {
     var p = currentPlan, task = p.tasks.find(function (t) { return t.id === el.getAttribute('data-task'); });
     task.done = el.checked;
     try {
-      await savePlan(p);
-      var pr = progress(p);
+      var saved = await savePlan(p);
+      if (!isCurrentPlan(saved)) return;
+      var pr = progress(saved);
       document.getElementById('plan-progress').textContent = 'Выполнено ' + pr.done + ' из ' + pr.total + (pr.done === pr.total ? '. Всё готово — хорошего похода!' : '');
       document.getElementById('plan-bar').value = pr.done;
       el.closest('.task').classList.toggle('is-done', el.checked);
-    } catch (e) { el.checked = !el.checked; task.done = el.checked; App.toast(e.message, 'bad'); }
+    } catch (e) {
+      if (!isCurrentPlan(p)) return;
+      el.checked = !el.checked; task.done = el.checked; App.toast(e.message, 'bad');
+    }
   });
   App.form('task-add', async function (form, d) {
     var text = String(d.text || '').trim();
     if (!text) { var e = new Error('v'); e.fields = { text: 'Опишите задачу' }; throw e; }
     var p = currentPlan;
-    p.tasks.push({ id: 'u' + Date.now().toString(36), code: 'custom', text: text.slice(0, 300), due: d.due || null, done: false });
+    var task = { id: 'u' + Date.now().toString(36), code: 'custom', text: text.slice(0, 300), due: d.due || null, done: false };
+    p.tasks.push(task);
     p.tasks.sort(function (a, b) { return String(a.due).localeCompare(String(b.due)); });
-    var saved = await savePlan(p, 'Задача добавлена');
-    document.getElementById('main').innerHTML = String(planView(saved, ui.routeBySlug(saved.routeSlug)));
-    App.focus(document.getElementById('task-text'));
+    try {
+      var saved = await savePlan(p, 'Задача добавлена');
+      renderPlan(saved, 'task-text');
+    } catch (e) {
+      if (isCurrentPlan(p)) p.tasks = p.tasks.filter(function (t) { return t.id !== task.id; });
+      throw e;
+    }
   });
   App.actions({
     'task-delete': async function (el) {
-      var p = currentPlan;
+      var p = currentPlan, task = p.tasks.find(function (t) { return t.id === el.getAttribute('data-task'); });
       p.tasks = p.tasks.filter(function (t) { return t.id !== el.getAttribute('data-task'); });
       try {
         var saved = await savePlan(p, 'Задача удалена');
-        document.getElementById('main').innerHTML = String(planView(saved, ui.routeBySlug(saved.routeSlug)));
-        App.focus(document.getElementById('tasks-t'));
-      } catch (e) { App.toast(e.message, 'bad'); }
+        renderPlan(saved, 'tasks-t');
+      } catch (e) {
+        if (isCurrentPlan(p) && task) { p.tasks.push(task); p.tasks.sort(function (a, b) { return String(a.due).localeCompare(String(b.due)); }); }
+        App.toast(e.message, 'bad');
+      }
     },
     'plan-delete': async function () {
+      var p = currentPlan;
       if (!(await App.confirm({ title: 'Удалить план похода?', text: 'План и все задачи будут удалены.', ok: 'Удалить', danger: true }))) return;
-      try { await App.api.del('plans/' + currentPlan.id); App.toast('План удалён'); App.go('/plans'); } catch (e) { App.toast(e.message, 'bad'); }
+      if (!isCurrentPlan(p)) return;
+      try { await App.api.del('plans/' + p.id); if (!isCurrentPlan(p)) return; App.toast('План удалён'); App.go('/plans'); } catch (e) { App.toast(e.message, 'bad'); }
     },
     'plan-ics': function () { App.download('pohod-' + currentPlan.id + '.ics', ics(currentPlan), 'text/calendar;charset=utf-8'); }
   });

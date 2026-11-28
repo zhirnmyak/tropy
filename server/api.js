@@ -51,6 +51,8 @@ function createApi({ db, kb, secureCookies, demo }) {
     return {
       q: (q.get('q') || '').slice(0, 100), needs: list('need', ['K', 'O', 'S', 'G', 'U']), companion: q.get('companion') === '1',
       diff: ints('diff'), lenMax: Math.max(0, Number(q.get('lenMax')) || 0), days: ['one', 'multi'].includes(q.get('days')) ? q.get('days') : '',
+      dur: ['short', 'half', 'day', 'multi', 'long'].includes(q.get('dur')) ? q.get('dur') : '',
+      level: ['0', '1', '2'].includes(q.get('level')) ? Number(q.get('level')) : null,
       district: dict.DISTRICT_BY_CODE[q.get('district')] ? q.get('district') : '', region: dict.REGION_BY_CODE[q.get('region')] ? q.get('region') : '',
       month: Math.min(12, Math.max(0, parseInt(q.get('month'), 10) || 0)), land: list('land', Object.keys(dict.LANDSCAPES)),
       feat: list('feat', Object.keys(dict.FEATURES)), noPermit: q.get('noPermit') === '1', sort: q.get('sort') || ''
@@ -72,9 +74,10 @@ function createApi({ db, kb, secureCookies, demo }) {
     if (f.land.length) { where.push(`EXISTS (SELECT 1 FROM route_tags t WHERE t.route_id = r.id AND t.kind = 'landscape' AND t.tag IN (${f.land.map(() => '?').join(',')}))`); p.push(...f.land); }
     for (const x of f.feat) { where.push("EXISTS (SELECT 1 FROM route_tags t WHERE t.route_id = r.id AND t.kind = 'feature' AND t.tag = ?)"); p.push(x); }
     if (f.noPermit) where.push('r.restriction_level < 2');
+    if (f.level !== null) { where.push('r.restriction_level = ?'); p.push(f.level); }
     const order = { 'diff-desc': 'r.difficulty DESC, r.length_km DESC', 'len-asc': 'r.length_km', 'len-desc': 'r.length_km DESC', rating: 'rating IS NULL, rating DESC, reviews_count DESC' }[f.sort] || 'r.difficulty, r.length_km';
     const sql = `${ROUTE_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} GROUP BY r.id ORDER BY ${order}`;
-    const list = db.raw.prepare(sql).all(...p).map(rowToRoute); // динамический SQL — без кэша выражений
+    const list = db.raw.prepare(sql).all(...p).map(rowToRoute).filter((r) => !f.dur || logic.durationClass(r) === f.dur); // динамический SQL — без кэша выражений
     if (f.sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title, 'ru'));
     return list;
   }
@@ -145,7 +148,7 @@ function createApi({ db, kb, secureCookies, demo }) {
     const id = routeIdBySlug(slug);
     db.run(`INSERT INTO reviews (route_id, user_id, rating, access_match, needs, text, visited_at) VALUES (?,?,?,?,?,?,?)
       ON CONFLICT (route_id, user_id) DO UPDATE SET rating = excluded.rating, access_match = excluded.access_match, needs = excluded.needs,
-      text = excluded.text, visited_at = excluded.visited_at, status = 'published', updated_at = datetime('now')`,
+      text = excluded.text, visited_at = excluded.visited_at, updated_at = datetime('now')`,
       id, ctx.user.id, v.rating, v.accessMatch, json(v.needs), v.text, v.visitedAt);
     return { ok: true, status: 201 };
   });

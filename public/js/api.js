@@ -213,6 +213,8 @@
       q: (q.get('q') || '').slice(0, 100), needs: list('need', ['K', 'O', 'S', 'G', 'U']), companion: q.get('companion') === '1',
       diff: (q.get('diff') || '').split(',').map(Number).filter(function (n) { return n >= 1 && n <= 5; }),
       lenMax: Math.max(0, Number(q.get('lenMax')) || 0), days: ['one', 'multi'].indexOf(q.get('days')) !== -1 ? q.get('days') : '',
+      dur: ['short', 'half', 'day', 'multi', 'long'].indexOf(q.get('dur')) !== -1 ? q.get('dur') : '',
+      level: ['0', '1', '2'].indexOf(q.get('level')) !== -1 ? Number(q.get('level')) : null,
       district: D.DISTRICT_BY_CODE[q.get('district')] ? q.get('district') : '', region: D.REGION_BY_CODE[q.get('region')] ? q.get('region') : '',
       month: Math.min(12, Math.max(0, parseInt(q.get('month'), 10) || 0)), land: list('land', Object.keys(D.LANDSCAPES)),
       feat: list('feat', Object.keys(D.FEATURES)), noPermit: q.get('noPermit') === '1', sort: q.get('sort') || ''
@@ -259,7 +261,7 @@
   add('POST', 'routes/:slug/reviews', U, function (ctx, p) {
     var v = check('review', ctx.body); findRoute(p.slug);
     var ex = db.reviews.find(function (x) { return x.routeSlug === p.slug && x.userId === ctx.user.id; });
-    if (ex) Object.assign(ex, { rating: v.rating, accessMatch: v.accessMatch, needs: v.needs, text: v.text, visitedAt: v.visitedAt, status: 'published', updatedAt: now() });
+    if (ex) Object.assign(ex, { rating: v.rating, accessMatch: v.accessMatch, needs: v.needs, text: v.text, visitedAt: v.visitedAt, updatedAt: now() });
     else { db.seq.review += 1; db.reviews.push({ id: db.seq.review, routeSlug: p.slug, userId: ctx.user.id, rating: v.rating, accessMatch: v.accessMatch, needs: v.needs, text: v.text, visitedAt: v.visitedAt, status: 'published', createdAt: now() }); }
     return { ok: true };
   });
@@ -529,7 +531,7 @@
     });
   }
   async function healthy() {
-    if (!/^https?:$/.test(location.protocol)) return null;
+    if (!/^https?:$/.test(location.protocol) || /(^|\.)github\.io$/i.test(location.hostname)) return null;
     try {
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4000);

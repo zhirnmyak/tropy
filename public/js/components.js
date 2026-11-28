@@ -164,6 +164,17 @@
 
   /* ---------- Сравнение (до 3 маршрутов, хранится в браузере) ---------- */
 
+  var compareTray = document.getElementById('compare-tray');
+  function syncCompareHeight() {
+    var height = compareTray && !compareTray.hidden ? compareTray.getBoundingClientRect().height : 0;
+    document.documentElement.style.setProperty('--compare-h', height + 'px');
+  }
+  if (compareTray) {
+    syncCompareHeight();
+    if ('ResizeObserver' in window) new ResizeObserver(syncCompareHeight).observe(compareTray);
+    else window.addEventListener('resize', syncCompareHeight);
+  }
+
   App.compare = {
     MAX: 3,
     list: function () { return App.store.get('tropy.compare', []).filter(function (s) { return App.state.routes.some(function (r) { return r.slug === s; }); }); },
@@ -179,16 +190,16 @@
       return true;
     },
     tray: function () {
-      var el = document.getElementById('compare-tray');
-      if (!el) return;
+      if (!compareTray) return;
       var list = App.compare.list();
       var onPage = App.parseHash().path === '/compare';
-      if (!list.length || onPage) { el.hidden = true; el.innerHTML = ''; return; }
-      el.hidden = false;
-      el.innerHTML = String(h`<div class="container compare-tray-row">
+      if (!list.length || onPage) { compareTray.hidden = true; compareTray.innerHTML = ''; syncCompareHeight(); return; }
+      compareTray.hidden = false;
+      compareTray.innerHTML = String(h`<div class="container compare-tray-row">
         <p class="compare-tray-text">${App.icon('compare')}<span>К сравнению: <strong>${list.length}</strong> из 3</span></p>
         <a class="btn btn-primary btn-small" href="#/compare?r=${list.join(',')}">Сравнить</a>
         <button type="button" class="btn btn-ghost btn-small" data-action="compare-clear">Очистить</button></div>`);
+      syncCompareHeight();
     }
   };
   ui.compareToggle = function (slug, describedBy) {

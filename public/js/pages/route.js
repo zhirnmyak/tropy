@@ -13,11 +13,9 @@
     82: 'Сильный ливень', 85: 'Снегопад', 86: 'Сильный снегопад', 95: 'Гроза', 96: 'Гроза с градом', 99: 'Сильная гроза с градом'
   };
   var MATCH = { yes: 'Описание доступности совпало', partly: 'Совпало частично', no: 'Не совпало', na: 'Не оценивал доступность' };
-  var current = null; // { route, track, reviews, me }
 
   App.route('/routes/:slug', async function (ctx) {
     var data = await App.api.get('routes/' + encodeURIComponent(ctx.params.slug));
-    current = data;
     var r = data.route, me = data.me;
     var region = L.regionOf(r), district = D.DISTRICT_BY_CODE[region.district];
     var level = L.restrictionLevel(r, S.kb);
@@ -29,7 +27,7 @@
 
     return {
       title: r.title,
-      after: function (main) { mountMap(main); loadWeather(r); },
+      after: function (main) { mountMap(main, data); loadWeather(r); },
       html: h`<article class="route-page" aria-labelledby="route-title">
         <div class="container">
           ${ui.crumbs([['Каталог маршрутов', '#/routes'], [region.name, '#/routes?region=' + r.region], [r.title]])}
@@ -191,13 +189,13 @@
 
   /* ---------- Карта ---------- */
 
-  async function mountMap(main) {
+  async function mountMap(main, data) {
     var el = main.querySelector('#route-map');
-    if (!el || !current) return;
+    if (!el || !data) return;
     try {
-      var ctl = await App.map.create(el, { label: 'Карта маршрута «' + current.route.title + '»', describedBy: 'map-desc' });
+      var ctl = await App.map.create(el, { label: 'Карта маршрута «' + data.route.title + '»', describedBy: 'map-desc' });
       if (!document.contains(el)) { ctl.destroy(); return; }
-      ctl.setTrack(current.route, current.track);
+      ctl.setTrack(data.route, data.track);
       App.onLeave(function () { ctl.destroy(); });
     } catch (e) {
       el.outerHTML = String(ui.notice('warn', 'Карта не загрузилась', 'Описание старта и маршрута доступно в тексте ниже.'));
@@ -281,11 +279,12 @@
   }
   async function reloadReviews(slug) {
     var data = await App.api.get('routes/' + slug);
-    current = data;
-    var box = document.getElementById('reviews-box');
-    if (box) box.innerHTML = String(reviewsBlock(data.route, data.reviews));
     var i = S.routes.findIndex(function (x) { return x.slug === slug; });
     if (i !== -1) { S.routes[i].rating = data.route.rating; S.routes[i].reviewsCount = data.route.reviewsCount; }
+    var box = document.getElementById('reviews-box');
+    if (!box || App.parseHash().path.replace(/\/$/, '') !== '/routes/' + slug) return false;
+    box.innerHTML = String(reviewsBlock(data.route, data.reviews));
+    return true;
   }
 
   App.form('review', async function (form, d) {
@@ -293,8 +292,8 @@
     var body = { rating: Number(d.rating) || null, accessMatch: d.accessMatch, needs: d.needs || [], text: d.text, visitedAt: d.visitedAt || null };
     App.forms.check(form, 'review', body);
     await App.api.post('routes/' + slug + '/reviews', body);
-    await reloadReviews(slug);
-    App.toast('Спасибо! Отзыв опубликован.', 'ok');
+    if (!(await reloadReviews(slug))) return;
+    App.toast('Спасибо! Отзыв сохранён.', 'ok');
     App.focus(document.getElementById('reviews-t'));
   });
   App.form('report', async function (form, d) {
@@ -328,10 +327,13 @@
     },
     copy: function (el) { copy(el.getAttribute('data-text'), 'Скопировано: ' + el.getAttribute('data-text')); },
     'review-delete': async function (el) {
+      var slug = App.parseHash().path.replace(/\/$/, '').split('/')[2];
+      if (!slug) return;
       if (!(await App.confirm({ title: 'Удалить отзыв?', text: 'Отзыв будет удалён без возможности восстановления.', ok: 'Удалить', danger: true }))) return;
+      if (App.parseHash().path.replace(/\/$/, '') !== '/routes/' + slug) return;
       try {
         await App.api.del('reviews/' + el.getAttribute('data-id'));
-        await reloadReviews(current.route.slug);
+        if (!(await reloadReviews(slug))) return;
         App.toast('Отзыв удалён');
         App.focus(document.getElementById('reviews-t'));
       } catch (e) { App.toast(e.message, 'bad'); }

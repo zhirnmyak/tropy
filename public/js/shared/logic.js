@@ -97,11 +97,14 @@
 
   /**
    * Фильтрация каталога. f — объект фильтров (см. описание полей в docs/API.md):
-   * q, needs[], companion, diff[], lenMax, days ('one'|'multi'), district, region, month, land[], feat[], noPermit
+   * q, needs[], companion, diff[], lenMax, days ('one'|'multi'), dur ('short'|'half'|'day'|'multi'|'long'),
+   * level (0|1|2), district, region, month, land[], feat[], noPermit
    */
   function filterRoutes(routes, f, kb) {
     f = f || {};
     var q = norm(f.q);
+    var dur = DURATION_ORDER.indexOf(f.dur) !== -1 ? f.dur : '';
+    var level = [0, 1, 2].indexOf(f.level) !== -1 ? f.level : null;
     return routes.filter(function (r) {
       if (r.status && r.status !== 'published') return false;
       if (q && searchText(r).indexOf(q) === -1) return false;
@@ -110,6 +113,8 @@
       if (f.lenMax && r.lengthKm > f.lenMax) return false;
       if (f.days === 'one' && r.days[0] > 1) return false;
       if (f.days === 'multi' && r.days[1] < 2) return false;
+      if (dur && durationClass(r) !== dur) return false;
+      if (level !== null && restrictionLevel(r, kb) !== level) return false;
       if (f.district && districtOf(r) !== f.district) return false;
       if (f.region && r.region !== f.region) return false;
       if (f.month && r.months.indexOf(+f.month) === -1) return false;
