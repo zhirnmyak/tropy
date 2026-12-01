@@ -35,7 +35,6 @@
               <li>${ui.diff(r.difficulty)}</li>
               <li>${App.icon('route')}${L.km(r.lengthKm)}</li>
               <li>${App.icon('clock')}${L.durationText(r)}</li>
-              ${r.gainM ? h`<li>${App.icon('mountain')}<span class="sr-only">Набор высоты </span>↑ ${L.meters(r.gainM)}</li>` : ''}
             </ul>
             ${ui.accessMini(r, needs)}
             <div class="row spotlight-actions">
@@ -141,32 +140,38 @@
         ${cards(first)}
       </section>
 
-      <section class="section container" aria-labelledby="big-title">
-        <div class="section-head"><h2 id="big-title" class="section-title">Горы, вулканы и экспедиции</h2>
-          <a class="link-more" href="#/routes?diff=4,5">Все сложные маршруты${App.icon('chevron')}</a></div>
-        ${cards(big)}
-      </section>
+      <details class="details container home-collection"><summary>Сложные маршруты</summary>
+        <section class="section" aria-labelledby="big-title">
+          <div class="section-head"><h2 id="big-title" class="section-title">Горы, вулканы и экспедиции</h2>
+            <a class="link-more" href="#/routes?diff=4,5">Все сложные маршруты${App.icon('chevron')}</a></div>
+          ${cards(big)}
+        </section>
+      </details>
 
-      <section class="section container" aria-labelledby="cats-title">
-        <h2 id="cats-title" class="section-title">Доступность — для каждого</h2>
-        <p class="section-lead">Мы оцениваем маршруты по пяти категориям — как в паспортах доступности объектов. Для каждой указан статус и что важно знать.</p>
-        <ul class="cat-grid">${D.ACCESS_CATEGORIES.map(function (c) {
-          var n = routes.filter(function (r) { return L.suits(r, [c.code]); }).length;
-          return h`<li class="cat-card">${App.icon('cat-' + c.code, 'cat-i')}<h3><span class="cat-letter" aria-hidden="true">${c.letter}</span> ${c.name}</h3>
-            <p class="muted small">Официально: ${c.official}</p>
-            <a href="#/routes?need=${c.code}">${App.count(n, ['подходящий маршрут', 'подходящих маршрута', 'подходящих маршрутов'])}<span class="sr-only"> — ${c.name.toLowerCase()}</span></a></li>`;
-        })}</ul>
-      </section>
+      <details class="details container home-collection"><summary>Как оценивается доступность</summary>
+        <section class="section" aria-labelledby="cats-title">
+          <h2 id="cats-title" class="section-title">Доступность — для каждого</h2>
+          <p class="section-lead">Мы оцениваем маршруты по пяти категориям — как в паспортах доступности объектов. Для каждой указан статус и что важно знать.</p>
+          <ul class="cat-grid">${D.ACCESS_CATEGORIES.map(function (c) {
+            var n = routes.filter(function (r) { return L.suits(r, [c.code]); }).length;
+            return h`<li class="cat-card">${App.icon('cat-' + c.code, 'cat-i')}<h3><span class="cat-letter" aria-hidden="true">${c.letter}</span> ${c.name}</h3>
+              <p class="muted small">Официально: ${c.official}</p>
+              <a href="#/routes?need=${c.code}">${App.count(n, ['подходящий маршрут', 'подходящих маршрута', 'подходящих маршрутов'])}<span class="sr-only"> — ${c.name.toLowerCase()}</span></a></li>`;
+          })}</ul>
+        </section>
+      </details>
 
-      <section class="section container facts-band" aria-labelledby="facts-title">
-        <h2 id="facts-title" class="sr-only">Сервис в цифрах</h2>
-        <ul class="stat-tiles">
-          <li><strong>${routes.length}</strong><span>${L.plural(routes.length, ['маршрут', 'маршрута', 'маршрутов'])} с паспортом доступности</span></li>
-          <li><strong>${nRegions}</strong><span>${L.plural(nRegions, ['регион', 'региона', 'регионов'])} в ${nDistricts} ${L.plural(nDistricts, ['федеральном округе', 'федеральных округах', 'федеральных округах'])}</span></li>
-          <li><strong>${S.kb.length}</strong><span>${L.plural(S.kb.length, ['правило', 'правила', 'правил'])} посещения с пошаговыми инструкциями</span></li>
-          <li><strong>11,1&nbsp;млн</strong><span>людей с инвалидностью в России — 7,6% населения. ${ui.extLink('Данные Росстата', 'https://www.demoscope.ru/weekly/2025/01077/barom01.php')}</span></li>
-        </ul>
-      </section>
+      <details class="details container home-collection"><summary>Сервис в цифрах</summary>
+        <section class="section facts-band" aria-labelledby="facts-title">
+          <h2 id="facts-title" class="section-title">Сервис в цифрах</h2>
+          <ul class="stat-tiles">
+            <li><strong>${routes.length}</strong><span>${L.plural(routes.length, ['маршрут', 'маршрута', 'маршрутов'])} с паспортом доступности</span></li>
+            <li><strong>${nRegions}</strong><span>${L.plural(nRegions, ['регион', 'региона', 'регионов'])} в ${nDistricts} ${L.plural(nDistricts, ['федеральном округе', 'федеральных округах', 'федеральных округах'])}</span></li>
+            <li><strong>${S.kb.length}</strong><span>${L.plural(S.kb.length, ['правило', 'правила', 'правил'])} посещения с пошаговыми инструкциями</span></li>
+            <li><strong>11,1&nbsp;млн</strong><span>людей с инвалидностью в России — 7,6% населения. ${ui.extLink('Данные Росстата', 'https://www.demoscope.ru/weekly/2025/01077/barom01.php')}</span></li>
+          </ul>
+        </section>
+      </details>
 
       <section class="section container" aria-labelledby="safe-title">
         <div class="safety-band">

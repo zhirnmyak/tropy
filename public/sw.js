@@ -7,7 +7,7 @@
  *   переключается в автономный режим (см. js/api.js).
  */
 'use strict';
-const VERSION = 'tropy-2026-11-28a';
+const VERSION = 'tropy-2026-11-28b';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'fonts/pt-serif-cyrillic-400-normal.woff2', 'fonts/pt-serif-latin-400-normal.woff2', 'fonts/pt-serif-cyrillic-700-normal.woff2',

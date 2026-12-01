@@ -20,15 +20,21 @@
 
   var ACC_ICON = { DP: 'check', DCH: 'half', DU: 'user', VND: 'x' }; // разные формы значков, а не только цвет
   ui.accIcon = function (status) { return App.icon(ACC_ICON[status], 'acc-sym-i'); };
-  /** Компактная строка для карточек: буква категории + значок статуса, полный текст — для экранных дикторов */
+  /** Краткая сводка для экранных дикторов: пять статусов одной фразой */
+  ui.accessSummary = function (r) {
+    return D.ACCESS_CATEGORIES.map(function (c) {
+      return c.letter + ' — ' + D.ACCESS_STATUS[r.access[c.code][0]].name.toLowerCase();
+    }).join('; ');
+  };
+  /** Компактная строка для карточек: значки визуальны, экранному диктору даётся одна сводка */
   ui.accessMini = function (r, needs) {
-    return h`<ul class="access-mini" aria-label="Доступность для разных посетителей">${D.ACCESS_CATEGORIES.map(function (c) {
-      var a = r.access[c.code], st = D.ACCESS_STATUS[a[0]];
-      var mark = needs && needs.indexOf(c.code) !== -1;
-      return h`<li class="acc acc-${st.code} tone-${st.tone}${mark ? ' acc-mine' : ''}" title="${c.name}: ${st.name.toLowerCase()}">
-        <span class="acc-letter" aria-hidden="true">${c.letter}</span><span class="acc-sym" aria-hidden="true">${ui.accIcon(st.code)}</span>
-        <span class="sr-only">${c.name}: ${st.name.toLowerCase()}.</span></li>`;
-    })}</ul>`;
+    return h`<p class="sr-only">Доступность: ${ui.accessSummary(r)}.</p>
+      <ul class="access-mini" aria-hidden="true">${D.ACCESS_CATEGORIES.map(function (c) {
+        var a = r.access[c.code], st = D.ACCESS_STATUS[a[0]];
+        var mark = needs && needs.indexOf(c.code) !== -1;
+        return h`<li class="acc acc-${st.code} tone-${st.tone}${mark ? ' acc-mine' : ''}" title="${c.name}: ${st.name.toLowerCase()}">
+          <span class="acc-letter">${c.letter}</span><span class="acc-sym">${ui.accIcon(st.code)}</span></li>`;
+      })}</ul>`;
   };
   ui.accessStatus = function (code) {
     var st = D.ACCESS_STATUS[code];
@@ -127,7 +133,6 @@
           <li>${ui.diff(r.difficulty)}</li>
           <li>${App.icon('route')}${L.km(r.lengthKm)}</li>
           <li>${App.icon('clock')}${L.durationText(r)}</li>
-          ${r.gainM ? h`<li>${App.icon('mountain')}<span class="sr-only">Набор высоты </span>↑ ${L.meters(r.gainM)}</li>` : ''}
         </ul>
         ${ui.accessMini(r, needs)}
         <p class="route-card-level">${ui.restrictionBadge(level)}${r.rating ? h` <span class="rating">${App.icon('star')}${L.num(r.rating)}<span class="sr-only"> из 5, отзывов: ${r.reviewsCount}</span><span aria-hidden="true"> (${r.reviewsCount})</span></span>` : ''}${o.distance != null ? h` <span class="badge">${App.icon('target')}${L.km(Math.round(o.distance))} от вас</span>` : ''}</p>

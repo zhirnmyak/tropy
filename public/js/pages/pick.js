@@ -50,7 +50,7 @@
         <form id="pick-form" class="form wizard" data-form="pick" data-change="pick-needs" novalidate>
           <fieldset class="step" data-step="1" hidden>
             <legend><h2 class="step-title" tabindex="-1">Шаг 1 из 4. Кто идёт и что важно учесть?</h2></legend>
-            <p class="hint">Отметьте всё, что относится к вам или к кому-то в группе. Можно ничего не отмечать или выбрать «Нет никаких проблем».</p>
+            <p class="hint">Отметьте то, что важно учесть, или выберите «Нет никаких проблем».</p>
             ${ui.checks({ name: 'need', legend: 'Особенности участников', items: D.ACCESS_CATEGORIES.map(function (c) { return [c.code, c.name]; }), values: a.needs, icons: 'cat-', array: true, cls: 'checks-access checks-big legend-sr' })}
             <div class="checks-big"><label class="check"><input type="checkbox" name="none" value="1"${App.on(a.none, 'checked')}><span>Нет никаких проблем<small>Не учитывать особенности доступности</small></span></label></div>
             <fieldset class="fieldset">
@@ -72,10 +72,20 @@
           </fieldset>
           <fieldset class="step" data-step="4" hidden>
             <legend><h2 class="step-title" tabindex="-1">Шаг 4 из 4. Где и что хочется увидеть?</h2></legend>
-            ${ui.field({ name: 'district', label: 'Федеральный округ', type: 'select', value: a.district, options: [['', 'Неважно — вся Россия']].concat(D.DISTRICTS.map(function (d) { return [d.code, d.name]; })), id: 'pick-district' })}
-            ${ui.checks({ name: 'land', legend: 'Что хочется увидеть', items: Object.keys(D.LANDSCAPES).map(function (k) { return [k, D.LANDSCAPES[k]]; }), values: a.land, array: true })}
-            <label class="check"><input type="checkbox" name="noCar" value="1"${App.on(a.noCar, 'checked')}><span>Добираемся без машины<small>Поднимем выше маршруты, куда можно доехать общественным транспортом</small></span></label>
-            <label class="check"><input type="checkbox" name="noPermit" value="1"${App.on(a.noPermit, 'checked')}><span>Без пропусков и разрешений<small>Исключим маршруты, где документы нужно оформлять заранее</small></span></label>
+            <fieldset class="fieldset">
+              <legend>Где и что посмотреть</legend>
+              <div class="form">
+                ${ui.field({ name: 'district', label: 'Федеральный округ', type: 'select', value: a.district, options: [['', 'Неважно — вся Россия']].concat(D.DISTRICTS.map(function (d) { return [d.code, d.name]; })), id: 'pick-district' })}
+                ${ui.checks({ name: 'land', legend: 'Что хочется увидеть', items: Object.keys(D.LANDSCAPES).map(function (k) { return [k, D.LANDSCAPES[k]]; }), values: a.land, array: true })}
+              </div>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend>Дополнительно</legend>
+              <div class="form">
+                <label class="check"><input type="checkbox" name="noCar" value="1"${App.on(a.noCar, 'checked')}><span>Добираемся без машины<small>Поднимем выше маршруты с общественным транспортом</small></span></label>
+                <label class="check"><input type="checkbox" name="noPermit" value="1"${App.on(a.noPermit, 'checked')}><span>Без пропусков и разрешений<small>Скрыть маршруты с предварительным оформлением документов</small></span></label>
+              </div>
+            </fieldset>
           </fieldset>
           <div class="wizard-nav">
             <button type="button" class="btn btn-secondary" data-action="pick-back">${App.icon('back')}Назад</button>

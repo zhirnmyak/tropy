@@ -56,11 +56,15 @@
             ${ui.favButton(r.slug)}
             <a class="btn btn-primary" href="#/plans/new?route=${r.slug}">${App.icon('flag')}Спланировать поход</a>
             <a class="btn btn-secondary" href="#/gear?route=${r.slug}">${App.icon('backpack')}Снаряжение</a>
-            <button type="button" class="btn btn-secondary" data-action="gpx" data-slug="${r.slug}">${App.icon('download')}Трек GPX</button>
             <button type="button" class="btn btn-secondary" data-action="done" data-slug="${r.slug}" aria-pressed="${done ? 'true' : 'false'}">${App.icon('check')}<span class="done-label">${done ? 'Пройден ' + ui.date(done) : 'Отметить пройденным'}</span></button>
-            ${ui.compareToggle(r.slug)}
-            <button type="button" class="btn btn-ghost" data-action="share">${App.icon('external')}Поделиться</button>
-            <button type="button" class="btn btn-ghost" data-action="print">${App.icon('print')}Распечатать</button>
+            <details class="details route-more"><summary>Ещё действия</summary>
+              <div class="route-actions-extra">
+                <button type="button" class="btn btn-secondary" data-action="gpx" data-slug="${r.slug}">${App.icon('download')}Трек GPX</button>
+                ${ui.compareToggle(r.slug)}
+                <button type="button" class="btn btn-ghost" data-action="share">${App.icon('external')}Поделиться</button>
+                <button type="button" class="btn btn-ghost" data-action="print">${App.icon('print')}Распечатать</button>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -83,6 +87,7 @@
           <section id="access" class="route-sec" aria-labelledby="access-t">
             <h2 id="access-t">Доступность</h2>
             <p>Оценка по категориям посетителей, как в паспортах доступности: <strong>доступно полностью</strong> — без посторонней помощи, <strong>частично</strong> — с оговорками, <strong>с помощником</strong> — нужен сопровождающий.</p>
+            <p class="route-access-summary">Кратко: ${ui.accessSummary(r)}.</p>
             ${/* На узком экране таблица перестраивается в карточки (CSS), поэтому роли таблицы заданы явно —
                  иначе часть браузеров перестаёт озвучивать её как таблицу */ ''}
             <div class="table-wrap access-wrap"><table class="table access-table" role="table">

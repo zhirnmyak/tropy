@@ -61,6 +61,9 @@
   function activeCount(f) {
     return [f.q, f.needs.length, f.diff.length, f.lenMax, f.days, f.dur, f.district, f.region, f.month, f.land.length, f.feat.length, f.noPermit, f.level != null ? 1 : 0, f.pick && f.pick.noCar].filter(Boolean).length;
   }
+  function advancedCount(f) {
+    return [f.companion, f.lenMax, f.days, f.land.length, f.feat.length, f.noPermit, f.pick && f.pick.noCar].filter(Boolean).length;
+  }
   function apply(f) {
     var res = f.pick ? L.scoreRoutes(S.routes, f.pick, S.kb).map(function (x) { return x.route; }) : L.filterRoutes(S.routes, f, S.kb);
     var sort = f.sort || (f.pick ? '' : (f.needs.length ? 'access' : 'diff-asc'));
@@ -109,13 +112,13 @@
   function filtersForm(f) {
     var user = S.user;
     var profileNeeds = user && user.needs && user.needs.length && user.needs.join(',') !== f.needs.join(',');
+    var ac = advancedCount(f);
     return h`<form id="filters-form" class="filters-form" data-form="filters" data-change="filters" data-input="filters-q" aria-label="Фильтры маршрутов">
       <div class="field" role="search">
         <label for="flt-q">Поиск</label>
         <input class="input" type="search" id="flt-q" name="q" value="${f.q}" placeholder="Название, регион, место" autocomplete="off" enterkeyhint="search">
       </div>
-      ${ui.checks({ name: 'need', legend: 'Доступность', hint: 'Покажем маршруты, доступные полностью или частично для всех отмеченных категорий', items: D.ACCESS_CATEGORIES.map(function (c) { return [c.code, c.name]; }), values: f.needs, icons: 'cat-', array: true, cls: 'checks-access' })}
-      <label class="check"><input type="checkbox" name="companion" value="1"${App.on(f.companion, 'checked')}><span>Со мной будет помощник<small>Добавить маршруты, доступные с сопровождающим</small></span></label>
+      ${ui.checks({ name: 'need', legend: 'Доступность', hint: 'Отметьте категории, которые нужно учесть', items: D.ACCESS_CATEGORIES.map(function (c) { return [c.code, c.name]; }), values: f.needs, icons: 'cat-', array: true, cls: 'checks-access' })}
       ${profileNeeds ? h`<button type="button" class="btn btn-ghost btn-small" data-action="filters-profile">${App.icon('user')}Учесть мои потребности из профиля</button>` : ''}
       ${ui.checks({ name: 'diff', legend: 'Сложность', items: [1, 2, 3, 4, 5].map(function (d) { return [d, D.DIFFICULTY[d].name]; }), values: f.diff, array: true, cls: 'checks-diff' })}
       <div class="field-row">
@@ -124,17 +127,22 @@
       </div>
       <div class="field-row">
         ${ui.field({ name: 'month', label: 'Когда хотите пойти', type: 'select', value: String(f.month), options: [['0', 'В любой месяц']].concat(D.MONTHS.map(function (m, i) { return [String(i + 1), m.charAt(0).toUpperCase() + m.slice(1)]; })), id: 'flt-month' })}
-        ${ui.field({ name: 'lenMax', label: 'Длина маршрута', type: 'select', value: String(f.lenMax), options: LENGTHS, id: 'flt-len' })}
+        ${ui.field({ name: 'dur', label: 'Время в пути', type: 'select', value: f.dur, options: DURATIONS, id: 'flt-dur' })}
       </div>
-      ${ui.checks({ name: 'days', legend: 'Продолжительность', type: 'radio', items: [['', 'Любая'], ['one', 'За один день'], ['multi', 'С ночёвкой']], values: [f.days], cls: 'checks-inline' })}
-      ${ui.field({ name: 'dur', label: 'Время в пути', type: 'select', value: f.dur, options: DURATIONS, id: 'flt-dur' })}
-      <details class="details"${App.on(f.land.length, 'open')}><summary>Что хочется увидеть${f.land.length ? h` <span class="badge">${f.land.length}</span>` : ''}</summary>
-        ${ui.checks({ name: 'land', legend: 'Ландшафт', items: Object.keys(D.LANDSCAPES).map(function (k) { return [k, D.LANDSCAPES[k]]; }), values: f.land, array: true, cls: 'legend-sr' })}
+      <details class="details"${App.on(ac, 'open')}><summary>Дополнительные фильтры${ac ? h` <span class="badge">${ac}</span>` : ''}</summary>
+        <div class="form">
+          <label class="check"><input type="checkbox" name="companion" value="1"${App.on(f.companion, 'checked')}><span>Со мной будет помощник<small>Добавить маршруты, доступные с сопровождающим</small></span></label>
+          ${ui.field({ name: 'lenMax', label: 'Максимальная длина', type: 'select', value: String(f.lenMax), options: LENGTHS, id: 'flt-len' })}
+          ${ui.checks({ name: 'days', legend: 'Продолжительность', type: 'radio', items: [['', 'Любая'], ['one', 'За один день'], ['multi', 'С ночёвкой']], values: [f.days], cls: 'checks-inline' })}
+          <details class="details"${App.on(f.land.length, 'open')}><summary>Что хочется увидеть${f.land.length ? h` <span class="badge">${f.land.length}</span>` : ''}</summary>
+            ${ui.checks({ name: 'land', legend: 'Ландшафт', items: Object.keys(D.LANDSCAPES).map(function (k) { return [k, D.LANDSCAPES[k]]; }), values: f.land, array: true, cls: 'legend-sr' })}
+          </details>
+          <details class="details"${App.on(f.feat.length, 'open')}><summary>Особенности${f.feat.length ? h` <span class="badge">${f.feat.length}</span>` : ''}</summary>
+            ${ui.checks({ name: 'feat', legend: 'Особенности маршрута', items: Object.keys(D.FEATURES).map(function (k) { return [k, D.FEATURES[k]]; }), values: f.feat, array: true, cls: 'legend-sr' })}
+          </details>
+          <label class="check"><input type="checkbox" name="noPermit" value="1"${App.on(f.noPermit, 'checked')}><span>Без пропусков и разрешений<small>Скрыть маршруты, где документ нужно оформлять заранее</small></span></label>
+        </div>
       </details>
-      <details class="details"${App.on(f.feat.length, 'open')}><summary>Особенности${f.feat.length ? h` <span class="badge">${f.feat.length}</span>` : ''}</summary>
-        ${ui.checks({ name: 'feat', legend: 'Особенности маршрута', items: Object.keys(D.FEATURES).map(function (k) { return [k, D.FEATURES[k]]; }), values: f.feat, array: true, cls: 'legend-sr' })}
-      </details>
-      <label class="check"><input type="checkbox" name="noPermit" value="1"${App.on(f.noPermit, 'checked')}><span>Без пропусков и разрешений<small>Скрыть маршруты, где документ нужно оформлять заранее</small></span></label>
       <input type="hidden" name="sort" value="${f.sort}">
       <input type="hidden" name="level" value="${f.level == null ? '' : f.level}">
       <div class="filters-actions">

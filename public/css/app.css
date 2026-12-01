@@ -364,7 +364,7 @@ html:is([data-spacing="1"], [data-spacing="2"]) .eyebrow { letter-spacing: var(-
   border: 2px solid transparent; border-radius: var(--radius);
   background: none; color: inherit; cursor: pointer;
   font: inherit; font-size: 1rem; font-weight: 700; line-height: 1.2; letter-spacing: inherit; word-spacing: inherit;
-  text-align: center; text-decoration: none; white-space: normal; overflow-wrap: anywhere;
+  text-align: center; text-decoration: none; white-space: normal; overflow-wrap: anywhere; hyphens: auto;
   transition: background-color .15s, border-color .15s, color .15s;
 }
 .btn .i { width: 1.2em; height: 1.2em; }
@@ -666,6 +666,7 @@ kbd {
    «категория + статус», под ними пояснение. Условие в em — относительно размера шрифта, поэтому
    при увеличении текста до 200% таблица тоже перестраивается, а не уезжает вбок. */
 .access-wrap { container: access / inline-size; }
+.route-access-summary { margin: .25rem 0 1rem; font-weight: 650; overflow-wrap: anywhere; }
 .access-table .acc-status { white-space: nowrap; }
 @container access (max-width: 42em) {
   .access-table .acc-status { white-space: normal; }
@@ -904,6 +905,13 @@ kbd {
 .route-area { margin: 0 0 .75rem; color: var(--muted); font-weight: 650; }
 .check-note { display: flex; align-items: flex-start; gap: .4rem; color: var(--muted); font-size: .92rem; }
 .route-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem 1.75rem; }
+/* На узких экранах — одна кнопка в строку: при крупном шрифте текст не режется на три строки */
+@media (max-width: 30em) {
+  .route-actions > .btn { flex: 1 1 100%; }
+  .route-actions .btn .i { width: 1.05em; height: 1.05em; flex: none; }
+}
+.route-more { width: 100%; }
+.route-actions-extra { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .route-layout { display: grid; gap: 2rem; }
 @media (min-width: 60em) {
   .route-layout { grid-template-columns: 14.5rem minmax(0, 1fr); align-items: start; gap: 2.5rem; }
